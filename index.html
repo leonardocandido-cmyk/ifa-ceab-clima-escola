@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Projeto escolar do 2º ano do Ensino Médio (IFA) do Colégio Arnaldo Busato: monitoramento de temperatura e umidade com ESP32, DHT22 e acionamento automático do ar-condicionado.">
+  <title>Clima em Sala | Projeto IFA – Colégio Arnaldo Busato</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="images/logo-ceab-2.png">
+
+  <!-- Mapa de importação para usar versão fixa do Three.js via CDN sem build -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Atalho de acessibilidade para pular a barra de navegação -->
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo principal</a>
+
+  <!-- Barra de progresso de rolagem no topo -->
+  <div class="scroll-progress-container" aria-hidden="true">
+    <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+  </div>
+
+  <!-- Cabeçalho flutuante estilo pílula (seguindo o padrão do projeto anterior) -->
+  <header class="navbar" id="navbar">
+    <a href="#inicio" class="logo" aria-label="Início - Clima + Sala">
+      <div class="logo-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+        </svg>
+      </div>
+      <span>Clima <span class="gradient-text">+ Sala</span></span>
+    </a>
+
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#funciona" class="nav-link-item">Como funciona</a></li>
+      <li><a href="#prototipo" class="nav-link-item">Protótipo 3D</a></li>
+      <li><a href="#sala" class="nav-link-item">Sala 3D</a></li>
+      <li><a href="#salas" class="nav-link-item">Painel</a></li>
+      <li><a href="#disciplinas" class="nav-link-item">Disciplinas</a></li>
+      <li><a href="#codigo" class="nav-link-item">Código</a></li>
+    </ul>
+
+    <div class="nav-actions">
+      <button
+        id="motionToggle"
+        class="nav-motion-btn"
+        type="button"
+        aria-pressed="false"
+        title="Pausa ou retoma todas as animações 3D e visuais"
+      >
+        Pausar animações
+      </button>
+      <a href="#sala" class="nav-btn">Simular Sala 3D</a>
+    </div>
+
+    <!-- Botão Hambúrguer (telas menores) -->
+    <button
+      class="hamburger"
+      id="hamburgerBtn"
+      type="button"
+      aria-label="Abrir menu"
+      aria-expanded="false"
+      aria-controls="mobileMenuOverlay"
+    >
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+      <span class="hamburger-line"></span>
+    </button>
+  </header>
+
+  <!-- Menu Mobile Overlay -->
+  <div class="mobile-menu-overlay" id="mobileMenuOverlay">
+    <nav class="mobile-menu" id="mobileMenu" aria-label="Navegação móvel">
+      <ul class="mobile-nav-links">
+        <li><a href="#problema" class="mobile-nav-link">Problema e Solução</a></li>
+        <li><a href="#funciona" class="mobile-nav-link">Como funciona</a></li>
+        <li><a href="#prototipo" class="mobile-nav-link">Protótipo 3D</a></li>
+        <li><a href="#sala" class="mobile-nav-link">Sala de Aula 3D</a></li>
+        <li><a href="#salas" class="mobile-nav-link">Painel das Salas</a></li>
+        <li><a href="#disciplinas" class="mobile-nav-link">Disciplinas</a></li>
+        <li><a href="#codigo" class="mobile-nav-link">Código ESP32</a></li>
+        <li><a href="#equipe" class="mobile-nav-link">Equipe</a></li>
+      </ul>
+      <button
+        id="motionToggleMobile"
+        class="button ghost full-width mobile-motion-btn"
+        type="button"
+        aria-pressed="false"
+      >
+        Pausar animações
+      </button>
+      <a href="#sala" class="button primary full-width mobile-menu-cta">
+        Simular Sala 3D
+      </a>
+    </nav>
+  </div>
+
+  <main id="conteudo">
+    <!-- 1. HERO -->
+    <section id="inicio" class="hero" aria-labelledby="heroTitle">
+      <div id="heroScene" class="hero-scene" aria-hidden="true"></div>
+
+      <div class="container hero-content">
+        <p class="badge-ifa">
+          <span class="badge-dot" aria-hidden="true"></span>
+          Projeto IFA – Colégio Arnaldo Busato (PR)
+        </p>
+
+        <h1 id="heroTitle">Sala de aula confortável, de forma automática.</h1>
+
+        <p class="hero-subtitle">
+          Protótipo estudantil com sensor de temperatura e umidade, placa Wi‑Fi e regra inteligente para ligar e desligar o ar-condicionado na hora certa — unindo conforto térmico e economia de energia.
+        </p>
+
+        <div class="hero-actions">
+          <a class="button primary" href="#funciona">
+            Ver como funciona
+            <span aria-hidden="true">↓</span>
+          </a>
+          <a class="button secondary" href="#prototipo">
+            Explorar protótipo 3D
+          </a>
+        </div>
+
+        <ul class="hero-highlights" aria-label="Resumo rápido do projeto">
+          <li><strong>2º ano EM</strong><span>Itinerário Formativo (IFA)</span></li>
+          <li><strong>26 °C / 23 °C</strong><span>Controle com histerese</span></li>
+          <li><strong>3 min</strong><span>Proteção do compressor</span></li>
+        </ul>
+
+        <p class="scene-description hero-scene-caption">
+          Cena 3D decorativa ao fundo representando ondas de Wi‑Fi, partículas térmicas e a troca entre ar quente e ar confortável.
+        </p>
+      </div>
+    </section>
+
+    <!-- 2. O PROBLEMA E A SOLUÇÃO -->
+    <section id="problema" class="section" aria-labelledby="problemaTitle">
+      <div class="container">
+        <p class="eyebrow">O desafio no dia a dia</p>
+        <h2 id="problemaTitle">Por que monitorar a temperatura da sala?</h2>
+        <p class="section-lead">
+          Em dias quentes no Paraná, a sala muda de temperatura ao longo do turno. Sem acompanhamento automático, fica difícil equilibrar bem-estar e consumo elétrico.
+        </p>
+
+        <div class="cards-grid three-cols">
+          <article class="card">
+            <div class="card-icon warm-icon" aria-hidden="true">☀</div>
+            <h3>Calor e desconforto</h3>
+            <p>
+              Quando a sala passa de 26 °C, o calor gera cansaço, reduz a atenção e torna a aula mais difícil para estudantes e professores.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon energy-icon" aria-hidden="true">⚡</div>
+            <h3>Desperdício de energia</h3>
+            <p>
+              Aparelhos esquecidos ligados em salas frias ou vazias consomem eletricidade sem necessidade e aumentam o gasto da escola.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon manual-icon" aria-hidden="true">✋</div>
+            <h3>Controle manual</h3>
+            <p>
+              Depender de alguém lembrar de olhar o ambiente e acionar o controle remoto nem sempre funciona durante a correria das aulas.
+            </p>
+          </article>
+        </div>
+
+        <div class="solution-banner" role="note">
+          <div>
+            <strong>A nossa solução:</strong>
+            <p>
+              Instalamos um sensor digital conectado a um <em>microcontrolador</em> (pequeno computador programável) com Wi‑Fi. Ele mede o clima da sala em tempo real, envia os dados pela rede local e usa uma regra automática com <em>histerese</em> (margem entre ligar e desligar) para acionar o ar-condicionado apenas quando necessário.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. COMO FUNCIONA -->
+    <section id="funciona" class="section section-alt" aria-labelledby="funcionaTitle">
+      <div class="container">
+        <p class="eyebrow">Passo a passo do sistema</p>
+        <h2 id="funcionaTitle">Como funciona do sensor à sala confortável</h2>
+        <p class="section-lead">
+          Todo o ciclo acontece automaticamente a cada 5 segundos dentro da rede Wi‑Fi da própria escola.
+        </p>
+
+        <ol class="timeline">
+          <li class="timeline-step">
+            <span class="step-badge" aria-hidden="true">1</span>
+            <div class="step-body">
+              <span class="step-tag">Entrada</span>
+              <h3>Medir</h3>
+              <p>
+                O sensor <strong>DHT22</strong> lê a temperatura (°C) e a <em>umidade relativa</em> (quantidade de vapor de água no ar) da sala.
+              </p>
+            </div>
+          </li>
+
+          <li class="timeline-step">
+            <span class="step-badge" aria-hidden="true">2</span>
+            <div class="step-body">
+              <span class="step-tag">Conexão</span>
+              <h3>Enviar</h3>
+              <p>
+                O <strong>ESP32</strong> (placa com Wi‑Fi integrado) processa a leitura e disponibiliza os dados em formato leve na rede local.
+              </p>
+            </div>
+          </li>
+
+          <li class="timeline-step">
+            <span class="step-badge" aria-hidden="true">3</span>
+            <div class="step-body">
+              <span class="step-tag">Lógica</span>
+              <h3>Decidir</h3>
+              <p>
+                O programa verifica a regra: <strong>liga acima de 26 °C</strong>, <strong>desliga abaixo de 23 °C</strong> e respeita <strong>3 minutos</strong> mínimos entre trocas.
+              </p>
+            </div>
+          </li>
+
+          <li class="timeline-step">
+            <span class="step-badge" aria-hidden="true">4</span>
+            <div class="step-body">
+              <span class="step-tag">Atuação</span>
+              <h3>Agir</h3>
+              <p>
+                O <em>módulo relé</em> (interruptor acionado por sinal elétrico) fecha o circuito de comando do ar-condicionado e o painel exibe o novo status.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 4. PROTÓTIPO EM 3D (WEBGL) -->
+    <section id="prototipo" class="section" aria-labelledby="prototipoTitle">
+      <div class="container">
+        <p class="eyebrow">Montagem eletrônica interativa</p>
+        <h2 id="prototipoTitle">Protótipo em 3D</h2>
+        <p class="section-lead">
+          Explore as peças reais do circuito montado em <em>protoboard</em> (placa de ensaio sem solda). Gire, aproxime, ative o modo explodido ou clique nos pontos de destaque.
+        </p>
+
+        <div class="scene-layout">
+          <div class="webgl-card">
+            <div class="webgl-toolbar">
+              <span class="toolbar-hint">Arraste para girar · Roda do mouse para zoom · Setas do teclado também movem</span>
+              <span class="led-indicator">
+                <span class="led-dot" aria-hidden="true"></span>
+                LED do ESP32 ativo
+              </span>
+            </div>
+
+            <div
+              id="prototypeScene"
+              class="webgl-canvas"
+              tabindex="0"
+              role="region"
+              aria-label="Modelo 3D interativo do protótipo com ESP32, sensor DHT22, módulo relé, protoboard e fios"
+            ></div>
+
+            <p class="scene-description">
+              <strong>Descrição da cena 3D:</strong> Sobre uma protoboard bege com trilhas de alimentação, estão conectados um módulo ESP32 azul-petróleo com antena e LED piscando, ondas animadas de Wi‑Fi, um sensor branco DHT22 com grade frontal e um módulo relé azul-claro interligados por fios coloridos (jumpers).
+            </p>
+          </div>
+
+          <aside class="side-panel" aria-label="Controles e componentes do protótipo">
+            <h3>Explorar componentes</h3>
+
+            <div class="hotspot-buttons" role="group" aria-label="Selecionar componente do protótipo">
+              <button type="button" class="hotspot-btn active" data-part="esp32">ESP32</button>
+              <button type="button" class="hotspot-btn" data-part="dht22">Sensor DHT22</button>
+              <button type="button" class="hotspot-btn" data-part="rele">Módulo relé</button>
+              <button type="button" class="hotspot-btn" data-part="protoboard">Protoboard e fios</button>
+              <button type="button" class="hotspot-btn" data-part="wifi">Antena Wi‑Fi</button>
+            </div>
+
+            <div id="hotspotInfo" class="hotspot-info" aria-live="polite">
+              <strong id="hotspotTitle">ESP32 (cérebro do projeto)</strong>
+              <p id="hotspotText">
+                Microcontrolador com Wi‑Fi embutido. Lê o sensor pelo pino GPIO 4 (pino digital programável), aplica a regra de temperatura e envia o comando pelo GPIO 26.
+              </p>
+            </div>
+
+            <div class="panel-actions">
+              <button id="explodeButton" class="button secondary full-width" type="button" aria-pressed="false">
+                Ativar modo explodido
+              </button>
+              <button id="resetPrototype" class="button ghost full-width" type="button">
+                Reiniciar visão
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. SALA DE AULA EM 3D (WEBGL) -->
+    <section id="sala" class="section section-warm" aria-labelledby="salaTitle">
+      <div class="container">
+        <p class="eyebrow">Simulação térmica interativa</p>
+        <h2 id="salaTitle">Sala de aula em 3D</h2>
+        <p class="section-lead">
+          Movimente os controles deslizantes ou simule um dia inteiro de aula para observar como o protótipo aciona o ar-condicionado e evita o liga/desliga constante.
+        </p>
+
+        <div class="scene-layout">
+          <div class="webgl-card">
+            <div class="webgl-toolbar">
+              <span class="toolbar-hint">Observe o aparelho na parede, as partículas de ar frio e a cor do ambiente</span>
+              <span id="simClockBadge" class="sim-clock" hidden>Horário simulado: <strong id="simTime">07:30</strong></span>
+            </div>
+
+            <div
+              id="classroomScene"
+              class="webgl-canvas"
+              tabindex="0"
+              role="region"
+              aria-label="Modelo 3D de uma sala de aula com carteiras, quadro verde, janelas, porta, ar-condicionado e protótipo na parede"
+            ></div>
+
+            <p class="scene-description">
+              <strong>Descrição da cena 3D:</strong> Sala de aula com carteiras enfileiradas, quadro verde na parede frontal, duas janelas iluminadas, porta lateral, protótipo instalado próximo ao quadro e aparelho de ar-condicionado no alto da parede. Quando o ar liga, a aleta se abre, o LED fica verde, partículas azuis de ar frio circulam e o ambiente ganha tom fresco.
+            </p>
+          </div>
+
+          <aside class="side-panel control-panel" aria-label="Controles da sala de aula">
+            <div class="reading-pair">
+              <div class="reading-box">
+                <span class="reading-label">Temperatura</span>
+                <strong id="tempValue" class="reading-value">24,0 °C</strong>
+              </div>
+              <div class="reading-box">
+                <span class="reading-label">Umidade</span>
+                <strong id="humidityValue" class="reading-value">58%</strong>
+              </div>
+            </div>
+
+            <div id="airStatus" class="ac-status off" role="status" aria-live="polite">
+              <span class="status-icon" aria-hidden="true">○</span>
+              <span>Ar-condicionado: <strong>DESLIGADO</strong></span>
+            </div>
+
+            <!-- Barra visual de histerese -->
+            <div class="hysteresis-box" aria-label="Gráfico da faixa de histerese entre 23 e 26 graus Celsius">
+              <div class="hysteresis-header">
+                <span>Regra de histerese</span>
+                <span id="hysteresisStateText" class="hysteresis-state">Faixa estável</span>
+              </div>
+              <div class="hysteresis-track" aria-hidden="true">
+                <div class="zone-cool" title="Abaixo de 23 °C: desliga"></div>
+                <div class="zone-deadband" title="Entre 23 °C e 26 °C: mantém estado atual"></div>
+                <div class="zone-hot" title="Acima de 26 °C: liga"></div>
+                <div id="hysteresisMarker" class="hysteresis-marker"></div>
+              </div>
+              <div class="hysteresis-labels">
+                <span>18 °C</span>
+                <span><strong>23 °C</strong> (desliga)</span>
+                <span><strong>26 °C</strong> (liga)</span>
+                <span>40 °C</span>
+              </div>
+              <p id="hysteresisExplain" class="hysteresis-explain">
+                Entre 23 °C e 26 °C existe uma margem de segurança (<em>histerese</em>): o ar mantém o estado anterior para proteger o compressor.
+              </p>
+            </div>
+
+            <div class="slider-group">
+              <label for="temperature">
+                Temperatura da sala: <output id="temperatureOut">24,0</output> °C
+              </label>
+              <input id="temperature" type="range" min="18" max="40" step="0.5" value="24">
+            </div>
+
+            <div class="slider-group">
+              <label for="humidity">
+                Umidade relativa: <output id="humidityOut">58</output>%
+              </label>
+              <input id="humidity" type="range" min="20" max="90" step="1" value="58">
+            </div>
+
+            <button id="daySimulation" class="button primary full-width" type="button">
+              Simular um dia de aula
+            </button>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PAINEL DAS SALAS (DADOS SIMULADOS + CONEXÃO ESP32 REAL) -->
+    <section id="salas" class="section" aria-labelledby="salasTitle">
+      <div class="container">
+        <div class="section-header-row">
+          <div>
+            <p class="eyebrow">Monitoramento em rede local</p>
+            <h2 id="salasTitle">Painel das salas</h2>
+          </div>
+          <p class="demo-badge" role="note">
+            <span aria-hidden="true">ⓘ</span>
+            Dados simulados para demonstração
+          </p>
+        </div>
+
+        <!-- Resumo geral -->
+        <div class="dashboard-summary" aria-label="Resumo das salas monitoradas">
+          <div class="summary-item">
+            <span class="summary-label">Média geral</span>
+            <strong id="averageTemp" class="summary-value">—</strong>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Salas com ar ligado</span>
+            <strong id="airCount" class="summary-value">—</strong>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Salas confortáveis</span>
+            <strong id="comfortCount" class="summary-value">—</strong>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Economia estimada*</span>
+            <strong class="summary-value">~12%</strong>
+          </div>
+        </div>
+        <p class="summary-footnote">*Valor fictício ilustrativo para fins de demonstração escolar.</p>
+
+        <!-- Filtros -->
+        <div class="filters" role="group" aria-label="Filtrar salas por condição">
+          <button type="button" class="filter-btn active" data-filter="all">Todas</button>
+          <button type="button" class="filter-btn" data-filter="comfortable">Confortáveis</button>
+          <button type="button" class="filter-btn" data-filter="attention">Atenção</button>
+          <button type="button" class="filter-btn" data-filter="air">Ar ligado</button>
+        </div>
+
+        <!-- Grade de cards das salas -->
+        <div id="roomsGrid" class="rooms-grid" aria-live="polite"></div>
+
+        <!-- Conexão opcional com o ESP32 real -->
+        <div class="esp-connect-card">
+          <div class="esp-connect-info">
+            <h3>Conectar ao protótipo real (ESP32)</h3>
+            <p>
+              Quando o protótipo estiver ligado na <strong>mesma rede Wi‑Fi</strong> que este computador ou celular, informe o endereço IP exibido no Monitor Serial. A <strong>Sala 101</strong> passará a mostrar as medições reais.
+            </p>
+            <p class="esp-notice">
+              <strong>Importante:</strong> para o navegador aceitar a conexão local, abra esta página via <code>http://</code> (servidor local, sem <code>https://</code>). Se a conexão falhar, a Sala 101 volta automaticamente para os dados simulados.
+            </p>
+          </div>
+
+          <div class="esp-connect-controls">
+            <label for="espIp">Endereço IP do ESP32</label>
+            <div class="esp-input-row">
+              <input
+                id="espIp"
+                type="text"
+                placeholder="Ex.: 192.168.0.120"
+                inputmode="url"
+                autocomplete="off"
+              >
+              <button id="connectEsp" class="button primary" type="button">Conectar</button>
+              <button id="disconnectEsp" class="button ghost" type="button" hidden>Desconectar</button>
+            </div>
+
+            <p id="connectionStatus" class="connection-status disconnected" role="status" aria-live="polite">
+              <span aria-hidden="true">●</span> Desconectado — Sala 101 exibindo dados simulados.
+            </p>
+
+            <!-- Controles remotos extras exibidos apenas quando conectado ao ESP32 -->
+            <div id="espRemoteControls" class="esp-remote-controls" hidden>
+              <span class="remote-label">Controle do protótipo conectado:</span>
+              <button id="toggleAutoMode" class="button secondary" type="button">Modo: Automático</button>
+              <button id="toggleManualAir" class="button ghost" type="button" disabled>Ligar/Desligar (só no manual)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. O QUE CADA DISCIPLINA TROUXE -->
+    <section id="disciplinas" class="section section-alt" aria-labelledby="disciplinasTitle">
+      <div class="container">
+        <p class="eyebrow">Aprendizagem integrada no IFA</p>
+        <h2 id="disciplinasTitle">O que cada disciplina trouxe para o projeto</h2>
+        <p class="section-lead">
+          O Itinerário Formativo de Aprofundamento uniu teoria e prática em três áreas do conhecimento.
+        </p>
+
+        <div class="cards-grid three-cols">
+          <article class="card discipline-card">
+            <span class="discipline-tag">Software e Interface</span>
+            <h3>Programação</h3>
+            <p>
+              Desenvolvimento da lógica do <em>firmware</em> (programa gravado no ESP32), algoritmo de <em>histerese</em>, criação de um pequeno servidor web local em C++, além da interface interativa em HTML, CSS, JavaScript e WebGL (gráficos 3D no navegador).
+            </p>
+          </article>
+
+          <article class="card discipline-card">
+            <span class="discipline-tag">Hardware e Circuito</span>
+            <h3>Robótica</h3>
+            <p>
+              Estudo de sensores digitais e <em>atuadores</em> (componentes que executam uma ação física), funcionamento do módulo relé, leitura de diagramas elétricos, uso de pinos GPIO e montagem segura do protótipo com ESP32 e protoboard.
+            </p>
+          </article>
+
+          <article class="card discipline-card">
+            <span class="discipline-tag">Ciência e Energia</span>
+            <h3>Física e Tecnociência</h3>
+            <p>
+              Compreensão da diferença entre temperatura e calor, conceito de <em>umidade relativa</em>, transferência de calor no ambiente escolar, conforto térmico humano, cálculo de consumo de energia elétrica e confiabilidade nas medições.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. BENEFÍCIOS -->
+    <section id="beneficios" class="section" aria-labelledby="beneficiosTitle">
+      <div class="container">
+        <p class="eyebrow">Impacto no ambiente escolar</p>
+        <h2 id="beneficiosTitle">Benefícios esperados</h2>
+
+        <div class="benefits-grid">
+          <article class="benefit-card">
+            <span class="benefit-metric">23 °C – 26 °C</span>
+            <h3>Conforto térmico</h3>
+            <p>Mantém a sala em faixa agradável para estudar e reduz oscilações bruscas de temperatura.*</p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="benefit-metric">Até 12%</span>
+            <h3>Economia de energia</h3>
+            <p>Evita que o ar-condicionado funcione continuamente quando a sala já atingiu 23 °C.*</p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="benefit-metric">Menos picos</span>
+            <h3>Sustentabilidade</h3>
+            <p>Uso mais consciente da energia elétrica e menor desgaste do compressor com a trava de 3 minutos.*</p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="benefit-metric">100% local</span>
+            <h3>Automação acessível</h3>
+            <p>Monitoramento contínuo sem depender de nuvem paga ou assinatura, usando componentes didáticos.*</p>
+          </article>
+        </div>
+        <p class="summary-footnote">*Estimativas e faixas ilustrativas para apresentação educacional; resultados reais variam conforme a sala e o equipamento.</p>
+      </div>
+    </section>
+
+    <!-- 9. CÓDIGO DO PROTÓTIPO + ESQUEMA SVG + COMO USAR -->
+    <section id="codigo" class="section section-alt" aria-labelledby="codigoTitle">
+      <div class="container">
+        <p class="eyebrow">Código aberto e documentação</p>
+        <h2 id="codigoTitle">Código do protótipo (ESP32)</h2>
+
+        <!-- Aviso de segurança bem visível -->
+        <div class="safety-alert" role="alert">
+          <span class="safety-icon" aria-hidden="true">⚠</span>
+          <div>
+            <strong>Aviso de segurança obrigatório:</strong>
+            <p>
+              O módulo relé deve acionar <strong>apenas o circuito de comando</strong> (por exemplo, contato seco ou entrada de termostato do ar-condicionado). <strong>Nunca</strong> ligue diretamente fios da rede elétrica de 127 V ou 220 V sem supervisão direta do professor responsável e validação técnica adequada.
+            </p>
+          </div>
+        </div>
+
+        <div class="code-layout">
+          <div class="code-column">
+            <div class="code-toolbar">
+              <div>
+                <strong>Bibliotecas necessárias na Arduino IDE:</strong>
+                <span><code>DHT sensor library</code> e <code>Adafruit Unified Sensor</code> (Adafruit)</span>
+              </div>
+              <button id="copyCode" class="button primary" type="button">
+                Copiar código
+              </button>
+            </div>
+
+            <pre class="code-block" tabindex="0" aria-label="Código C++ para gravar no ESP32"><code id="espCode"></code></pre>
+          </div>
+
+          <div class="code-explain-column">
+            <h3>O que cada parte do código faz</h3>
+            <dl class="explain-list">
+              <div>
+                <dt>1. Ligações e limites</dt>
+                <dd>
+                  Define o sensor DHT22 no pino <code>GPIO 4</code>, o módulo relé no <code>GPIO 26</code>, a faixa de ligar (<code>26.0 °C</code>) e desligar (<code>23.0 °C</code>) e o intervalo de proteção de <code>180000 ms</code> (3 minutos).
+                </dd>
+              </div>
+              <div>
+                <dt>2. Leitura do sensor (<code>lerSensor</code>)</dt>
+                <dd>
+                  A cada 5 segundos, lê temperatura e umidade. Se o sensor falhar e devolver <code>NaN</code> (valor inválido), marca erro sem travar o sistema.
+                </dd>
+              </div>
+              <div>
+                <dt>3. Regra automática (<code>controleAutomatico</code>)</dt>
+                <dd>
+                  Só altera o relé no modo automático e depois de passar o tempo mínimo de 3 minutos desde a última troca, aplicando a histerese.
+                </dd>
+              </div>
+              <div>
+                <dt>4. Envio de dados (<code>/dados</code>, <code>/modo</code>, <code>/ar</code>)</dt>
+                <dd>
+                  Cria um servidor web no próprio ESP32 que responde em <em>JSON</em> (formato de texto estruturado) para esta página web exibir tudo ao vivo.
+                </dd>
+              </div>
+            </dl>
+
+            <!-- Esquema de ligação em SVG -->
+            <div class="wiring-box">
+              <h3>Esquema de ligação elétrica</h3>
+              <svg
+                viewBox="0 0 720 270"
+                role="img"
+                aria-labelledby="wiringSvgTitle wiringSvgDesc"
+              >
+                <title id="wiringSvgTitle">Diagrama de ligação entre DHT22, ESP32 e módulo relé</title>
+                <desc id="wiringSvgDesc">
+                  DHT22 ligado ao pino 3V3, GND e GPIO 4 do ESP32. Módulo relé ligado ao pino 5V/VIN, GND e GPIO 26 do ESP32, com saída apenas para contato seco de comando.
+                </desc>
+
+                <!-- Fundo suave -->
+                <rect x="0" y="0" width="720" height="270" rx="14" fill="#ffffff" />
+
+                <!-- DHT22 -->
+                <rect x="24" y="54" width="156" height="148" rx="12" fill="#f3f7f8" stroke="#137a86" stroke-width="2.5" />
+                <rect x="44" y="68" width="116" height="58" rx="6" fill="#dcebef" stroke="#92b7c0" stroke-width="1.5" />
+                <text x="102" y="102" text-anchor="middle" font-size="16" font-weight="700" fill="#0e2433">Sensor DHT22</text>
+                <text x="102" y="148" text-anchor="middle" font-size="12" fill="#2e4a5b">VCC (3,3 V)</text>
+                <text x="102" y="170" text-anchor="middle" font-size="12" fill="#2e4a5b">DATA (Sinal)</text>
+                <text x="102" y="192" text-anchor="middle" font-size="12" fill="#2e4a5b">GND (Terra)</text>
+
+                <!-- ESP32 -->
+                <rect x="275" y="34" width="170" height="196" rx="14" fill="#0f344c" />
+                <rect x="315" y="48" width="90" height="44" rx="6" fill="#899ca8" />
+                <text x="360" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#0e2433">Wi‑Fi</text>
+                <text x="360" y="116" text-anchor="middle" font-size="18" font-weight="800" fill="#ffffff">ESP32</text>
+                <text x="290" y="148" font-size="12" fill="#a8e8df">3V3</text>
+                <text x="290" y="170" font-size="12" fill="#a8e8df">GPIO 4</text>
+                <text x="290" y="192" font-size="12" fill="#a8e8df">GND</text>
+                <text x="430" y="148" text-anchor="end" font-size="12" fill="#ffd9a0">VIN (5V)</text>
+                <text x="430" y="170" text-anchor="end" font-size="12" fill="#ffd9a0">GPIO 26</text>
+                <text x="430" y="192" text-anchor="end" font-size="12" fill="#ffd9a0">GND</text>
+                <text x="360" y="218" text-anchor="middle" font-size="11" fill="#c7dde4">Alimentação USB 5 V</text>
+
+                <!-- Módulo Relé -->
+                <rect x="540" y="54" width="156" height="148" rx="12" fill="#f3f7f8" stroke="#c8522d" stroke-width="2.5" />
+                <rect x="562" y="68" width="112" height="44" rx="6" fill="#1d85a0" />
+                <text x="618" y="95" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Módulo Relé</text>
+                <text x="618" y="148" text-anchor="middle" font-size="12" fill="#2e4a5b">VCC (5 V)</text>
+                <text x="618" y="170" text-anchor="middle" font-size="12" fill="#2e4a5b">IN (Sinal)</text>
+                <text x="618" y="192" text-anchor="middle" font-size="12" fill="#2e4a5b">GND (Terra)</text>
+
+                <!-- Fios DHT22 -> ESP32 -->
+                <line x1="180" y1="144" x2="275" y2="144" stroke="#d13b3b" stroke-width="4" />
+                <line x1="180" y1="166" x2="275" y2="166" stroke="#14968c" stroke-width="4" />
+                <line x1="180" y1="188" x2="275" y2="188" stroke="#263440" stroke-width="4" />
+                <text x="227" y="138" text-anchor="middle" font-size="11" font-weight="700" fill="#a62424">3V3</text>
+                <text x="227" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#0d6e67">GPIO 4</text>
+                <text x="227" y="205" text-anchor="middle" font-size="11" font-weight="700" fill="#263440">GND</text>
+
+                <!-- Fios ESP32 -> Relé -->
+                <line x1="445" y1="144" x2="540" y2="144" stroke="#d13b3b" stroke-width="4" />
+                <line x1="445" y1="166" x2="540" y2="166" stroke="#d1791b" stroke-width="4" />
+                <line x1="445" y1="188" x2="540" y2="188" stroke="#263440" stroke-width="4" />
+                <text x="492" y="138" text-anchor="middle" font-size="11" font-weight="700" fill="#a62424">5V</text>
+                <text x="492" y="160" text-anchor="middle" font-size="11" font-weight="700" fill="#a85609">GPIO 26</text>
+                <text x="492" y="205" text-anchor="middle" font-size="11" font-weight="700" fill="#263440">GND</text>
+
+                <!-- Nota de saída segura -->
+                <rect x="470" y="218" width="226" height="36" rx="8" fill="#fff4d6" stroke="#d99a1e" stroke-width="1.5" />
+                <text x="583" y="240" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6b4400">
+                  Saída: apenas contato seco / comando
+                </text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Guia curto Como Usar -->
+        <div class="howto-box">
+          <h3>Como usar este projeto na prática</h3>
+          <ol class="howto-steps">
+            <li>
+              <strong>Abrir a página:</strong> execute um servidor local simples na pasta do projeto (por exemplo, extensão <em>Live Server</em> no VS Code ou <code>python -m http.server</code>) e abra pelo navegador via <code>http://</code>.
+            </li>
+            <li>
+              <strong>Gravar o ESP32:</strong> abra a Arduino IDE, instale as bibliotecas <em>DHT sensor library</em> e <em>Adafruit Unified Sensor</em>, cole o código acima, preencha o nome e a senha do Wi‑Fi da sala e clique em <em>Carregar</em>.
+            </li>
+            <li>
+              <strong>Descobrir o IP:</strong> abra o <em>Monitor Serial</em> na velocidade <code>115200</code> baud e anote o IP exibido (ex.: <code>192.168.0.120</code>).
+            </li>
+            <li>
+              <strong>Conectar ao painel:</strong> na seção <em>Painel das salas</em>, digite esse IP e clique em <strong>Conectar</strong> para ver a Sala 101 receber leituras reais.
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. MATERIAIS USADOS -->
+    <section id="materiais" class="section" aria-labelledby="materiaisTitle">
+      <div class="container">
+        <p class="eyebrow">Lista de componentes</p>
+        <h2 id="materiaisTitle">Materiais usados no protótipo</h2>
+
+        <ul class="materials-grid">
+          <li class="material-item">
+            <span class="material-icon" aria-hidden="true">▣</span>
+            <div>
+              <h3>ESP32 (placa de desenvolvimento)</h3>
+              <p>Microcontrolador com Wi‑Fi integrado que lê os dados, toma a decisão e serve as informações na rede.</p>
+            </div>
+          </li>
+
+          <li class="material-item">
+            <span class="material-icon" aria-hidden="true">◉</span>
+            <div>
+              <h3>Sensor DHT22</h3>
+              <p>Sensor digital de boa precisão para medir temperatura ambiente e umidade relativa do ar.</p>
+            </div>
+          </li>
+
+          <li class="material-item">
+            <span class="material-icon" aria-hidden="true">▤</span>
+            <div>
+              <h3>Módulo relé 1 canal</h3>
+              <p>Interruptor eletromagnético acionado por sinal de 3,3 V/5 V para comandar o circuito do ar-condicionado.</p>
+            </div>
+          </li>
+
+          <li class="material-item">
+            <span class="material-icon" aria-hidden="true">▦</span>
+            <div>
+              <h3>Protoboard</h3>
+              <p>Placa com furos interligados que permite montar e testar o circuito inteiro sem precisar soldar.</p>
+            </div>
+          </li>
+
+          <li class="material-item">
+            <span class="material-icon" aria-hidden="true">〰</span>
+            <div>
+              <h3>Fios jumpers</h3>
+              <p>Cabos flexíveis coloridos usados para ligar os pinos do ESP32 ao sensor e ao módulo relé.</p>
+            </div>
+          </li>
+
+          <li class="material-item">
+            <span class="material-icon" aria-hidden="true">▯</span>
+            <div>
+              <h3>Fonte USB 5 V</h3>
+              <p>Cabo e adaptador USB (como carregador de celular ou porta do computador) para alimentar o conjunto.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 11. PERGUNTAS FREQUENTES -->
+    <section id="faq" class="section section-alt" aria-labelledby="faqTitle">
+      <div class="container">
+        <p class="eyebrow">Tira-dúvidas</p>
+        <h2 id="faqTitle">Perguntas frequentes</h2>
+
+        <div class="faq-list">
+          <details>
+            <summary>Precisa de internet para o sistema funcionar?</summary>
+            <p>
+              Não. O ESP32 precisa apenas da rede Wi‑Fi local (o roteador da escola ou do laboratório) para enviar os dados até esta página. Mesmo sem acesso à internet externa, o monitoramento e a regra automática continuam operando normalmente.
+            </p>
+          </details>
+
+          <details>
+            <summary>O protótipo é seguro para uso na escola?</summary>
+            <p>
+              Sim, desde que respeite a montagem didática: o relé deve ser ligado exclusivamente ao circuito de baixa tensão ou contato seco de comando do ar-condicionado, sempre com acompanhamento e revisão do professor responsável antes de qualquer instalação física.
+            </p>
+          </details>
+
+          <details>
+            <summary>Funciona em qualquer aparelho de ar-condicionado?</summary>
+            <p>
+              Depende do modelo. Aparelhos com entrada de termostato externo ou contato seco aceitam diretamente o comando do relé. Para modelos residenciais comuns controlados apenas por infravermelho, pode-se adaptar o mesmo código trocando o relé por um emissor infravermelho (IR) após avaliação técnica.
+            </p>
+          </details>
+
+          <details>
+            <summary>Como é feita a instalação na sala de aula?</summary>
+            <p>
+              O sensor DHT22 deve ficar em uma altura intermediária da parede, longe da incidência direta do sol e fora do jato imediato de ar frio do aparelho, para medir a temperatura real onde os estudantes estão.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. EQUIPE E AGRADECIMENTOS -->
+    <section id="equipe" class="section" aria-labelledby="equipeTitle">
+      <div class="container">
+        <p class="eyebrow">Protagonismo estudantil</p>
+        <h2 id="equipeTitle">Equipe e agradecimentos</h2>
+        <p class="section-lead">
+          Projeto desenvolvido pelos estudantes do <strong>2º ano do Ensino Médio</strong> do <strong>Colégio Arnaldo Busato</strong> (Paraná) no Itinerário Formativo de Aprofundamento (IFA).
+        </p>
+
+        <div class="team-grid">
+          <article class="team-card">
+            <h3>Estudantes responsáveis</h3>
+            <ul>
+              <li>[Nome do(a) estudante 1 — Programação e Painel Web]</li>
+              <li>[Nome do(a) estudante 2 — Robótica e Circuito]</li>
+              <li>[Nome do(a) estudante 3 — Física e Medições]</li>
+              <li>[Nome do(a) estudante 4 — Documentação e Testes]</li>
+            </ul>
+          </article>
+
+          <article class="team-card">
+            <h3>Professores orientadores</h3>
+            <ul>
+              <li><strong>Programação:</strong> [Nome do(a) professor(a)]</li>
+              <li><strong>Robótica:</strong> [Nome do(a) professor(a)]</li>
+              <li><strong>Física e Tecnociência:</strong> [Nome do(a) professor(a)]</li>
+            </ul>
+          </article>
+
+          <article class="team-card">
+            <h3>Agradecimentos</h3>
+            <p>
+              À equipe pedagógica, coordenação e direção do <strong>Colégio Arnaldo Busato (PR)</strong> pelo incentivo às práticas de ciência, tecnologia e sustentabilidade no Ensino Médio.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 13. RODAPÉ -->
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="#inicio" class="logo" aria-label="Voltar ao topo - Clima + Sala">
+            <div class="logo-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+              </svg>
+            </div>
+            <span>Clima <span class="gradient-text">+ Sala</span></span>
+          </a>
+          <div class="footer-logo-ceab">
+            <img src="images/logo-ceab-2.png" alt="Logo Colégio Arnaldo Busato (CEAB)" class="ceab-logo">
+          </div>
+          <p>
+            Projeto Integrador das disciplinas de <strong>Programação, Robótica &amp; Física e Tecnociência (IFA)</strong>. Desenvolvido com orgulho pela turma do <strong>2° Ano do Ensino Médio — Colégio Arnaldo Busato (CEAB), Paraná</strong>.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h5>Navegação</h5>
+          <ul>
+            <li><a href="#problema">Problema e Solução</a></li>
+            <li><a href="#funciona">Como funciona</a></li>
+            <li><a href="#prototipo">Protótipo 3D</a></li>
+            <li><a href="#sala">Sala de Aula 3D</a></li>
+            <li><a href="#salas">Painel das Salas</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h5>Tecnologias &amp; Contato</h5>
+          <ul>
+            <li><a href="#disciplinas">Disciplinas do IFA</a></li>
+            <li><a href="#codigo">ESP32, DHT22 &amp; Relé</a></li>
+            <li><a href="#materiais">Materiais &amp; Esquema</a></li>
+            <li><a href="#equipe">Equipe &amp; Agradecimentos</a></li>
+            <li><a href="mailto:contato@colegioarnaldobusato.exemplo">contato@colegioarnaldobusato.exemplo</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 Colégio Arnaldo Busato (CEAB) — IFA Programação, Robótica &amp; Física • 2° Ano do Ensino Médio • Paraná. Todos os direitos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
