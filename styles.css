@@ -1622,10 +1622,14 @@ footer {
 
 .footer-logo-ceab {
   margin: 16px 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
 }
 
 .ceab-logo {
-  max-width: 105px;
+  max-width: 96px;
   height: auto;
   display: block;
   opacity: 0.92;
@@ -1634,6 +1638,18 @@ footer {
 
 .ceab-logo:hover {
   opacity: 1;
+}
+
+.footer-school-highlight {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(94, 234, 212, 0.12);
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  color: #5eead4;
+  font-weight: 800;
+  font-size: 0.92rem;
+  letter-spacing: 0.01em;
 }
 
 .footer-brand p {
